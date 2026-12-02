@@ -2,13 +2,43 @@
 import { nextTick, onMounted, ref } from 'vue'
 import { Check, Pencil, Plus, Trash2, X } from 'lucide-vue-next'
 import { useTags } from '../../composables/useTags.js'
+import { useFolders } from '../../composables/useFolders.js'
 
-const emit = defineEmits(['close'])
 
-const { tags, error, activeTagId, load, create, rename, remove, select } = useTags()
+
+
+const {
+  tags,
+  error,
+  activeTagId,
+  load,
+  create,
+  rename,
+  remove,
+  setColor,
+  select,
+  clearSelection,
+} = useTags()
+
+const { clearSelection: clearFolderSelection } = useFolders()
 
 const creating = ref(false)
 const newName = ref('')
+
+const pickerTagId = ref(null)
+
+const tagColors = [
+  '#A78BFA', // Purple
+  '#60A5FA', // Blue
+  '#4ADE80', // Green
+  '#FACC15', // Yellow
+  '#FB923C', // Orange
+  '#F472B6', // Pink
+  '#F87171', // Red
+  '#22D3EE', // Cyan
+]
+
+
 const editingId = ref(null)
 const editName = ref('')
 const busy = ref(false)
@@ -36,7 +66,10 @@ const submitCreate = async () => {
   try {
     const tag = await create(newName.value.trim())
     cancelCreate()
-    if (tag) select(tag.id)
+    if (tag) {
+      clearFolderSelection()
+      select(tag.id)
+    }
   } catch {
     // error surfaced by the composable
   } finally {
@@ -81,9 +114,22 @@ const confirmDelete = async (tag) => {
   }
 }
 
+const emit = defineEmits(['close', 'section-change'])
+
 const onSelect = (tag) => {
+  clearFolderSelection()
   select(tag.id)
+  emit('section-change', 'all')
   emit('close')
+}
+
+const onColorPick = async (tag, color) => {
+  pickerTagId.value = null
+  try {
+    await setColor(tag.id, color, tag.name)
+  } catch {
+    // error surfaced by the composable
+  }
 }
 
 onMounted(() => load())
@@ -188,8 +234,38 @@ onMounted(() => load())
           </button>
 
           <div
-            class="flex items-center pr-1 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100"
+            class="relative flex items-center pr-1 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100"
           >
+            <!-- Color button -->
+            <button
+              type="button"
+              class="rounded-md p-1 text-muted transition hover:bg-app/60 hover:text-ink"
+              :aria-label="`Change ${tag.name} color`"
+              @click="pickerTagId = pickerTagId === tag.id ? null : tag.id"
+            >
+              <span
+                class="block size-3 rounded-full border border-white/20"
+                :style="{ backgroundColor: tag.color || '#A78BFA' }"
+              ></span>
+            </button>
+
+            <!-- Color palette -->
+            <div
+              v-if="pickerTagId === tag.id"
+              class="absolute right-0 top-full z-50 mt-2 flex gap-2 rounded-lg border border-line bg-panel p-2 shadow-xl"
+            >
+              <button
+                v-for="color in tagColors"
+                :key="color"
+                type="button"
+                class="size-5 rounded-full border border-white/20 transition hover:scale-125"
+                :style="{ backgroundColor: color }"
+                :aria-label="`Select color ${color}`"
+                @click="onColorPick(tag, color)"
+              ></button>
+            </div>
+
+            <!-- Rename button -->
             <button
               type="button"
               class="rounded-md p-1 text-muted transition hover:bg-app/60 hover:text-ink"
@@ -198,6 +274,8 @@ onMounted(() => load())
             >
               <Pencil class="size-3.5" />
             </button>
+
+            <!-- Delete button -->
             <button
               type="button"
               class="rounded-md p-1 text-muted transition hover:bg-danger/10 hover:text-danger"

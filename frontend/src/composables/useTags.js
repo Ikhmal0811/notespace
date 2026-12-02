@@ -7,6 +7,7 @@ const loading = ref(false)
 const error = ref('')
 const activeTagId = ref(null)
 
+
 export function useTags() {
   const { load: loadNotes } = useNotes()
 
@@ -41,6 +42,9 @@ export function useTags() {
   const create = (name, color) => runAction(() => tagsApi.create(name, color))
   const rename = (id, name) => runAction(() => tagsApi.rename(id, name))
 
+  const setColor = (id, color, name) =>
+  runAction(() => tagsApi.setColor(id, color, name))
+
   const remove = (id) =>
     runAction(async () => {
       const result = await tagsApi.remove(id)
@@ -65,6 +69,7 @@ export function useTags() {
     create,
     rename,
     remove,
+    setColor,
     select,
     clearSelection,
   }

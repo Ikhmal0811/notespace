@@ -7,9 +7,10 @@ const props = defineProps({
   view: { type: String, default: 'grid' },
   loading: { type: Boolean, default: false },
   hasFilters: { type: Boolean, default: false },
+  section: { type: String, default: 'all' },
 })
 
-defineEmits(['toggle-pin', 'archive', 'trash', 'reset', 'open', 'create'])
+defineEmits(['toggle-pin', 'archive', 'trash', 'restore', 'purge', 'reset', 'open', 'create'])
 </script>
 
 <template>
@@ -44,10 +45,13 @@ defineEmits(['toggle-pin', 'archive', 'trash', 'reset', 'open', 'create'])
       :key="note.id"
       :note="note"
       :view="view"
+      :section="section"
       @open="$emit('open', note)"
       @toggle-pin="$emit('toggle-pin', note)"
       @archive="$emit('archive', note.id)"
+      @restore="$emit('restore', note.id)"
       @trash="$emit('trash', note.id)"
+      @purge="$emit('purge', note.id)"
     />
   </div>
 
@@ -60,13 +64,17 @@ defineEmits(['toggle-pin', 'archive', 'trash', 'reset', 'open', 'create'])
       <FilePlus2 v-else class="size-5" aria-hidden="true" />
     </span>
     <h2 class="mt-4 text-sm font-semibold text-ink">
-      {{ hasFilters ? 'No notes found' : 'Your space is empty' }}
+      {{ section === 'trash' ? 'Trash is empty' : section === 'archive' ? 'No archived notes' : hasFilters ? 'No notes found' : 'Your space is empty' }}
     </h2>
     <p class="mt-1 max-w-xs text-xs leading-relaxed text-muted">
       {{
-        hasFilters
-          ? 'Nothing matches this search and filter combination. Try a different keyword.'
-          : 'Create your first note and it will show up here.'
+        section === 'trash'
+          ? ''
+          : section === 'archive'
+            ? 'Archive notes to keep them out of your main list.'
+            : hasFilters
+              ? 'Nothing matches this search and filter combination. Try a different keyword.'
+              : 'Create your first note and it will show up here.'
       }}
     </p>
     <button

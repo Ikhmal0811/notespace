@@ -91,11 +91,26 @@ const selectNoteWithRelations = async (id, runner = pool) => {
 
 export const getNotes = async (req, res) => {
   try {
+    const status = req.query.status === 'archived' || req.query.status === 'trash' ? req.query.status : 'active';
     const { rows } = await pool.query(
-      `SELECT n.*, ${TAGS_SELECT}, ${ATTACHMENTS_SELECT} FROM notes n WHERE n.status = 'active'
-       ORDER BY n.is_pinned DESC, n.updated_at DESC, n.id DESC`
+      `SELECT n.*, ${TAGS_SELECT}, ${ATTACHMENTS_SELECT} FROM notes n WHERE n.status = $1
+       ORDER BY ${status === 'active' ? 'n.is_pinned DESC, ' : ''} n.updated_at DESC, n.id DESC`,
+      [status]
     );
     res.status(200).json(rows);
+  } catch (error) {
+    handleDbError(res, error);
+  }
+};
+
+export const getNoteCounts = async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT status, count(*)::int AS count FROM notes GROUP BY status`
+    );
+    const counts = { active: 0, archived: 0, trash: 0 };
+    for (const { status, count } of rows) counts[status] = count;
+    res.status(200).json(counts);
   } catch (error) {
     handleDbError(res, error);
   }
@@ -213,6 +228,18 @@ export const deleteNote = async (req, res) => {
       return res.status(404).json({ message: 'note not found' });
     }
     res.status(200).json({ message: 'note moved to trash', note: rows[0] });
+  } catch (error) {
+    handleDbError(res, error);
+  }
+};
+
+export const purgeNote = async (req, res) => {
+  const id = parseId(req.params.id);
+  if (!id) return res.status(400).json({ message: 'id must be a positive integer' });
+  try {
+    const { rows } = await pool.query('DELETE FROM notes WHERE id = $1 RETURNING *', [id]);
+    if (rows.length === 0) return res.status(404).json({ message: 'note not found' });
+    res.status(200).json({ message: 'note permanently deleted', note: rows[0] });
   } catch (error) {
     handleDbError(res, error);
   }

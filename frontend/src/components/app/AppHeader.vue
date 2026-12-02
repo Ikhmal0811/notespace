@@ -53,14 +53,7 @@ const search = defineModel('search', { type: String, default: '' })
           />
         </label>
 
-        <button
-          type="button"
-          class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white transition hover:brightness-110 active:brightness-95"
-          @click="$emit('create')"
-        >
-          <Plus class="size-4" aria-hidden="true" />
-          <span class="hidden sm:inline">Create note</span>
-        </button>
+        
       </div>
     </div>
   </header>

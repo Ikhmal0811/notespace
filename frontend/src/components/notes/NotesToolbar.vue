@@ -4,6 +4,7 @@ import { FolderX, LayoutGrid, List, SlidersHorizontal, ArrowUpDown, X } from 'lu
 defineProps({
   folderName: { type: String, default: '' },
   tagName: { type: String, default: '' },
+  showFilter: { type: Boolean, default: true },
 })
 
 defineEmits(['clear-folder', 'clear-tag'])
@@ -112,13 +113,7 @@ const sorts = [
         </button>
       </div>
 
-      <button
-        type="button"
-        class="hidden items-center gap-1.5 rounded-lg border border-line bg-panel px-2.5 py-1.5 text-xs font-medium text-muted transition hover:text-ink sm:inline-flex"
-      >
-        <SlidersHorizontal class="size-3.5" aria-hidden="true" />
-        More filters
-      </button>
+      
     </div>
   </div>
 </template>

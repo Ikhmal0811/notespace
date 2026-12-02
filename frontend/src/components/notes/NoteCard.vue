@@ -16,9 +16,10 @@ import {
 const props = defineProps({
   note: { type: Object, required: true },
   view: { type: String, default: 'grid' },
+  section: { type: String, default: 'all' },
 })
 
-defineEmits(['toggle-pin', 'archive', 'trash', 'open'])
+defineEmits(['toggle-pin', 'archive', 'trash', 'restore', 'purge', 'open'])
 
 const menuOpen = ref(false)
 
@@ -31,14 +32,34 @@ const formatDate = (value) => dateFormatter.format(new Date(value))
 
 <template>
   <article
-    class="group relative flex cursor-pointer overflow-hidden rounded-xl border border-line bg-panel transition duration-200 hover:border-accent/40 hover:bg-panel-hover"
-    :class="view === 'list' ? 'flex-row items-stretch' : 'flex-col'"
+  class="group relative flex cursor-pointer rounded-xl border border-line bg-panel transition duration-200 hover:border-accent/40 hover:bg-panel-hover"
+  :class="[
+    view === 'list' ? 'flex-row items-stretch' : 'flex-col',
+    menuOpen ? 'z-50' : '',
+  ]"
     tabindex="0"
     role="button"
     :aria-label="`Open ${note.title}`"
     @click="$emit('open')"
     @keydown.enter.prevent="$emit('open')"
   >
+    <!-- Tag color bar -->
+  <div
+    v-if="note.tags?.length"
+    class="flex shrink-0 gap-px overflow-hidden"
+    :class="view === 'list' ? 'w-1.5 flex-col rounded-l-xl' : 'h-8 w-full rounded-t-xl'"
+    aria-hidden="true"
+  >
+    <span
+      v-for="tag in note.tags"
+      :key="tag.id ?? tag.name"
+      class="flex-1"
+      :style="{ backgroundColor: tag.color || 'var(--app-accent)' }"
+      :title="tag.name"
+    />
+  </div>
+
+
     <!-- Media preview -->
     <div
       v-if="cover"
@@ -96,8 +117,8 @@ const formatDate = (value) => dateFormatter.format(new Date(value))
     </div>
 
     <div class="flex min-w-0 flex-1 flex-col gap-2 p-4">
-      <div class="flex items-start gap-2">
-        <ul v-if="note.tags?.length" class="flex min-w-0 flex-wrap gap-1.5">
+      <div class="absolute right-3 top-3 z-10">
+        <!-- <ul v-if="note.tags?.length" class="flex min-w-0 flex-wrap gap-1.5">
           <li
             v-for="tag in note.tags.slice(0, view === 'list' ? 1 : 2)"
             :key="tag.id ?? tag.name"
@@ -116,24 +137,20 @@ const formatDate = (value) => dateFormatter.format(new Date(value))
           >
             +{{ note.tags.length - 2 }}
           </li>
-        </ul>
+        </ul> -->
 
         <div class="ml-auto flex shrink-0 items-center gap-1" @click.stop>
-          <Pin
-            v-if="note.pinned"
-            class="size-3.5 fill-accent/20 text-accent"
-            aria-label="Pinned"
-          />
+          
 
           <div class="relative">
             <button
               type="button"
-              class="-m-1 rounded-md p-1 text-muted/80 transition hover:bg-app/70 hover:text-ink"
+              class="-m-2 rounded-md p-1  transition hover:bg-app/70 hover:text-ink"
               :aria-label="`Actions for ${note.title}`"
               :aria-expanded="menuOpen"
               @click.stop="menuOpen = !menuOpen"
             >
-              <MoreHorizontal class="size-4" />
+              <MoreHorizontal class="size-6" />
             </button>
 
             <div v-if="menuOpen" class="fixed inset-0 z-30" @click="menuOpen = false" />
@@ -159,6 +176,7 @@ const formatDate = (value) => dateFormatter.format(new Date(value))
                 {{ note.pinned ? 'Unpin note' : 'Pin note' }}
               </button>
               <button
+                v-if="note.status === 'active'"
                 type="button"
                 class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-muted transition hover:bg-panel-hover hover:text-ink"
                 @click="menuOpen = false; $emit('archive')"
@@ -166,29 +184,59 @@ const formatDate = (value) => dateFormatter.format(new Date(value))
                 <Archive class="size-3.5" /> Move to archive
               </button>
               <button
+                v-else-if="note.status === 'archived'"
+                type="button"
+                class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-muted transition hover:bg-panel-hover hover:text-ink"
+                @click="menuOpen = false; $emit('restore')"
+              >
+                <Archive class="size-3.5" /> Restore note
+              </button>
+              <button
+                v-if="note.status === 'active' || note.status === 'archived'"
                 type="button"
                 class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-danger transition hover:bg-danger/10"
                 @click="menuOpen = false; $emit('trash')"
               >
                 <Trash2 class="size-3.5" /> Move to trash
               </button>
+              <button
+                v-else-if="note.status === 'trash'"
+                type="button"
+                class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-danger transition hover:bg-danger/10"
+                @click="menuOpen = false; $emit('restore')"
+              >
+                <Trash2 class="size-3.5" /> Restore note
+              </button>
+              <button
+                v-if="note.status === 'trash'"
+                type="button"
+                class="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-danger transition hover:bg-danger/10"
+                @click="menuOpen = false; $emit('purge')"
+              >
+                <Trash2 class="size-3.5" /> Delete forever
+              </button>
             </div>
           </div>
         </div>
       </div>
 
-      <h3 class="text-[15px] font-semibold leading-snug tracking-tight text-ink">
+      <h3 class=" text-[15px] font-semibold leading-snug tracking-tight text-ink">
         {{ note.title }}
       </h3>
 
       <p
-        class="text-[13px] leading-relaxed text-muted"
-        :class="view === 'list' ? 'line-clamp-1' : 'line-clamp-3'"
+        class="whitespace-pre-line text-[13px] leading-relaxed text-muted"
+  :class="view === 'list' ? 'line-clamp-1' : 'line-clamp-8'"
       >
         {{ note.excerpt }}
       </p>
 
       <div class="mt-auto flex items-center gap-3 pt-1 text-[11px] text-muted/90">
+        <Pin
+          v-if="note.pinned"
+          class="size-5 fill-accent/20 text-accent"
+          aria-label="Pinned"
+        />
         <span>{{ formatDate(note.updatedAt) }}</span>
         <span class="size-1 rounded-full bg-line" aria-hidden="true" />
         <span class="inline-flex items-center gap-1">

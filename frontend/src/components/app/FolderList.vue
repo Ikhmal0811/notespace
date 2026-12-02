@@ -2,10 +2,12 @@
 import { nextTick, onMounted, ref } from 'vue'
 import { Check, Folder, FolderPlus, Pencil, Trash2, X } from 'lucide-vue-next'
 import { useFolders } from '../../composables/useFolders.js'
+import { useTags } from '../../composables/useTags.js'
 
 const emit = defineEmits(['close'])
 
-const { folders, error, activeFolderId, load, create, rename, remove, select } = useFolders()
+const { folders, error, activeFolderId, load, create, rename, remove, select, clearSelection } = useFolders()
+const { clearSelection: clearTagSelection } = useTags()
 
 const creating = ref(false)
 const newName = ref('')
@@ -31,12 +33,17 @@ const cancelCreate = () => {
 }
 
 const submitCreate = async () => {
+  
+
   if (!newName.value.trim() || busy.value) return
   busy.value = true
   try {
     const folder = await create(newName.value.trim())
     cancelCreate()
-    if (folder) select(folder.id)
+    if (folder) {
+      clearTagSelection()
+      select(folder.id)
+    }
   } catch {
     // error surfaced by the composable
   } finally {
@@ -82,6 +89,7 @@ const confirmDelete = async (folder) => {
 }
 
 const onSelect = (folder) => {
+  clearTagSelection()
   select(folder.id)
   emit('close')
 }

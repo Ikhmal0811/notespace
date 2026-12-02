@@ -19,40 +19,69 @@ import { useTags } from '../../composables/useTags.js'
 import FolderList from './FolderList.vue'
 import TagList from './TagList.vue'
 
-defineProps({
+const sectionForLabel = (label) => {
+  if (label === 'All Notes') return 'all'
+  if (label === 'Pinned Notes') return 'pinned'
+  if (label === 'Recently Updated') return 'recent'
+  return null
+}
+
+const props = defineProps({
   open: { type: Boolean, default: false },
+  section: { type: String, default: 'all' },
   counts: {
     type: Object,
-    default: () => ({ all: 0, pinned: 0 }),
+    default: () => ({ all: 0, pinned: 0, archived: 0, trash: 0 }),
   },
 })
 
-const emit = defineEmits(['close', 'new-note'])
+const emit = defineEmits(['close', 'new-note', 'section-change'])
 
 const { theme, toggleTheme } = useTheme()
 const { activeFolderId, clearSelection } = useFolders()
 const { activeTagId, clearSelection: clearTagSelection } = useTags()
 
 const workspace = [
-  { label: 'All Notes', icon: StickyNote, countKey: 'all' },
-  { label: 'Pinned Notes', icon: Pin, countKey: 'pinned' },
-  { label: 'Recently Updated', icon: Clock3 },
+  { label: 'All Notes', icon: StickyNote, section: 'all', countKey: 'all' },
+  { label: 'Pinned Notes', icon: Pin, section: 'pinned', countKey: 'pinned' },
+  { label: 'Recently Updated', icon: Clock3, section: 'recent' },
 ]
 
 const manage = [
-  { label: 'Archive', icon: Archive },
-  { label: 'Trash', icon: Trash2 },
+  { label: 'Archive', icon: Archive, section: 'archive', countKey: 'archived' },
+  { label: 'Trash', icon: Trash2, section: 'trash', countKey: 'trash' },
 ]
 
-const isActive = (item) => item.label === 'All Notes' && !activeFolderId.value && !activeTagId.value
+const isActive = (item) => {
+  if (item.section === 'all') {
+    return props.section === 'all' && !activeFolderId.value && !activeTagId.value
+  }
+
+  return props.section === item.section
+}
 
 const onWorkspaceClick = (item) => {
-  if (item.label === 'All Notes') {
-    clearSelection()
-    clearTagSelection()
-    emit('close')
+  clearSelection()
+  clearTagSelection()
+  if (item.section) {
+    emit('section-change', item.section)
   }
+  emit('close')
 }
+
+const onManageClick = (item) => {
+  clearSelection()
+  clearTagSelection()
+  emit('section-change', item.section)
+  emit('close')
+}
+
+const onFolderOrTagClick = () => {
+  emit('section-change', 'all')
+  emit('close')
+}
+
+
 </script>
 
 <template>
@@ -64,9 +93,9 @@ const onWorkspaceClick = (item) => {
     />
 
     <aside
-      class="fixed inset-y-0 left-0 z-40 flex w-[276px] shrink-0 flex-col border-r border-line bg-sidebar transition-transform duration-200 ease-out lg:static lg:translate-x-0"
-      :class="open ? 'translate-x-0' : '-translate-x-full'"
-    >
+  class="fixed inset-y-0 left-0 z-40 flex w-[276px] shrink-0 flex-col border-r border-line bg-sidebar transition-transform duration-200 ease-out lg:static lg:h-screen lg:translate-x-0"
+  :class="open ? 'translate-x-0' : '-translate-x-full'"
+>
       <div class="flex items-center gap-2.5 px-5 pb-4 pt-5">
         <span
           class="flex size-9 items-center justify-center rounded-xl bg-accent text-white shadow-[0_0_0_1px_rgba(119,112,245,0.35),0_8px_20px_-8px_rgba(119,112,245,0.7)]"
@@ -97,17 +126,7 @@ const onWorkspaceClick = (item) => {
           New note
         </button>
 
-        <button
-          type="button"
-          class="mt-2 inline-flex w-full items-center gap-2 rounded-lg border border-line bg-panel/60 px-3 py-2 text-sm text-muted transition hover:border-accent/40 hover:text-ink"
-        >
-          <Search class="size-4" aria-hidden="true" />
-          <span class="flex-1 text-left">Quick search</span>
-          <kbd
-            class="rounded border border-line bg-app px-1.5 py-0.5 text-[10px] font-medium text-muted"
-            >⌘K</kbd
-          >
-        </button>
+        
       </div>
 
       <nav class="mt-6 flex-1 space-y-6 overflow-y-auto px-3 pb-4" aria-label="Main">
@@ -147,9 +166,15 @@ const onWorkspaceClick = (item) => {
           </ul>
         </div>
 
-        <FolderList @close="emit('close')" />
+        <FolderList
+          @close="emit('close')"
+          @section-change="onFolderOrTagClick"
+        />
 
-        <TagList @close="emit('close')" />
+        <TagList
+          @close="emit('close')"
+          @section-change="onFolderOrTagClick"
+        />
 
         <div>
           <p class="px-2 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted/80">
@@ -160,52 +185,45 @@ const onWorkspaceClick = (item) => {
               <button
                 type="button"
                 class="group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-muted transition hover:bg-panel-hover hover:text-ink"
+                :class="isActive(item) ? 'bg-accent-soft text-ink' : ''"
+                @click="onManageClick(item)"
               >
                 <component :is="item.icon" class="size-4 shrink-0" aria-hidden="true" />
                 <span class="flex-1 text-left">{{ item.label }}</span>
+                <span
+                  class="rounded-md px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted"
+                >
+                  {{ counts[item.countKey] }}
+                </span>
               </button>
             </li>
           </ul>
         </div>
       </nav>
 
-      <div class="border-t border-line px-3 py-3">
-        <button
-          type="button"
-          class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-muted transition hover:bg-panel-hover hover:text-ink"
-          @click="toggleTheme"
-        >
-          <Sun v-if="theme === 'dark'" class="size-4" aria-hidden="true" />
-          <Moon v-else class="size-4" aria-hidden="true" />
-          <span class="flex-1 text-left">{{ theme === 'dark' ? 'Light mode' : 'Dark mode' }}</span>
-          <span
-            class="relative h-5 w-9 rounded-full bg-line transition"
-            :class="theme === 'light' ? 'bg-accent/70' : ''"
-            aria-hidden="true"
+        <div class="border-t border-line px-3 py-3">
+          <button
+            type="button"
+            class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-muted transition hover:bg-panel-hover hover:text-ink"
+            @click="toggleTheme"
           >
+            <Sun v-if="theme === 'dark'" class="size-4" aria-hidden="true" />
+            <Moon v-else class="size-4" aria-hidden="true" />
+            <span class="flex-1 text-left">{{ theme === 'dark' ? 'Light mode' : 'Dark mode' }}</span>
             <span
-              class="absolute top-0.5 size-4 rounded-full bg-white transition-all"
-              :class="theme === 'light' ? 'left-4.5' : 'left-0.5'"
-            />
-          </span>
-        </button>
+              class="relative h-5 w-9 rounded-full bg-line transition"
+              :class="theme === 'light' ? 'bg-accent/70' : ''"
+              aria-hidden="true"
+            >
+              <span
+                class="absolute top-0.5 size-4 rounded-full bg-white transition-all"
+                :class="theme === 'light' ? 'left-4.5' : 'left-0.5'"
+              />
+            </span>
+          </button>
 
-        <button
-          type="button"
-          class="mt-1 flex w-full items-center gap-2.5 rounded-lg px-1.5 py-1.5 text-left transition hover:bg-panel-hover"
-        >
-          <span
-            class="flex size-8 items-center justify-center rounded-full bg-accent-soft text-xs font-semibold text-accent"
-          >
-            MK
-          </span>
-          <span class="min-w-0 flex-1">
-            <span class="block truncate text-sm font-medium text-ink">Muhammad K.</span>
-            <span class="block truncate text-[11px] text-muted">Free plan</span>
-          </span>
-          <Settings2 class="size-4 text-muted" aria-hidden="true" />
-        </button>
-      </div>
-    </aside>
+          
+        </div>
+      </aside>
   </div>
 </template>
