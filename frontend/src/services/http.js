@@ -1,3 +1,5 @@
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || ''
+
 async function request(baseUrl, path, { method = 'GET', body, form } = {}) {
   let response
   try {
@@ -32,11 +34,13 @@ async function request(baseUrl, path, { method = 'GET', body, form } = {}) {
 }
 
 export function createApiClient(baseUrl) {
+  const apiUrl = `${API_BASE_URL}${baseUrl}`
+
   return {
-    get: (path = '') => request(baseUrl, path),
-    post: (path = '', body) => request(baseUrl, path, { method: 'POST', body }),
-    put: (path, body) => request(baseUrl, path, { method: 'PUT', body }),
-    delete: (path) => request(baseUrl, path, { method: 'DELETE' }),
-    upload: (path, formData) => request(baseUrl, path, { method: 'POST', form: formData }),
+    get: (path = '') => request(apiUrl, path),
+    post: (path = '', body) => request(apiUrl, path, { method: 'POST', body }),
+    put: (path, body) => request(apiUrl, path, { method: 'PUT', body }),
+    delete: (path) => request(apiUrl, path, { method: 'DELETE' }),
+    upload: (path, formData) => request(apiUrl, path, { method: 'POST', form: formData }),
   }
 }
