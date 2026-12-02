@@ -154,7 +154,6 @@ curl http://localhost:5000/api/health
 - **Tagging:** assign/replace tags on a note
 - **Attachments:** upload images/videos (magic-byte type validation), list, delete, static serving
   - Images: JPG, PNG, GIF, WebP, AVIF (≤10 MB)
-  - Video: MP4, MOV, WebM (≤100 MB)
 - **Frontend UI:** notes grid/list, search, filters (all/pinned/media), sorting, folder & tag filtering, note editor, dark/light theme, responsive sidebar
 - **API health check** including database connectivity
 
