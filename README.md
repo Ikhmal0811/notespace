@@ -279,35 +279,7 @@ npm run preview   # optional: preview the production build locally
 
 Output is written to `frontend/dist`.
 
-### Deploy to Netlify
 
-Deployment is configured by [`netlify.toml`](netlify.toml):
-
-```toml
-[build]
-  base = "frontend"
-  command = "npm run build"
-  publish = "dist"
-
-[build.environment]
-  NODE_VERSION = "22.12.0"
-
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
-```
-
-- Connect the GitHub repository to Netlify.
-- Keep **Base directory** empty in the UI so the root `netlify.toml` is used.
-- Set the environment variable `VITE_API_BASE_URL` to your hosted backend URL.
-- Redeploy with **Clear cache and deploy site** after changing env vars.
-
-### Backend hosting
-
-Netlify serves static files only. The Express API and PostgreSQL must be hosted separately (e.g., Render, Railway, or Fly.io) and the frontend pointed at it via `VITE_API_BASE_URL`.
-
----
 
 ## How to Review
 
