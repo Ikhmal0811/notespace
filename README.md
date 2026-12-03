@@ -1,15 +1,18 @@
 ---
 
-# NoteSpace — Dark-First Note Management App
+# NoteSpace – Full-Stack Note Management App
 
-A full-stack note workspace built with **Vue 3 + Vite**, a **Node/Express** REST API, and **PostgreSQL**. Notes can be pinned, filed into folders, tagged, archived, trashed, restored, and enriched with image/video attachments.
+A full-stack note management application built with **Vue 3 + Vite**, **Node.js + Express.js**, and **PostgreSQL**, featuring a dark-first interface for creating, organizing, and managing notes.
 
-The app provides:
+The app provides an organized workspace with:
 
-- A calm, dark-first responsive interface with a collapsible sidebar.
-- Dedicated **All Notes**, **Pinned**, **Recently Updated**, **Archive**, and **Trash** sections with live counts.
-- Search, filters, sorting, folder/tag filtering, and a focused note editor.
-- Secure file uploads with magic-byte validation.
+- Responsive dashboard with collapsible sidebar.
+- Note management with create, edit, delete, and search functionality.
+- Folder and custom tag organization.
+- Pin, archive, trash, and restore functionality.
+- Image and video attachments with file validation.
+- Dark and light theme switching.
+- REST API integration with a PostgreSQL database.
 
 ---
 
