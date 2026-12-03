@@ -1,4 +1,4 @@
----
+
 
 # NoteSpace – Full-Stack Note Management App
 
@@ -14,7 +14,7 @@ The app provides an organized workspace with:
 - Dark and light theme switching.
 - REST API integration with a PostgreSQL database.
 
----
+
 
 ## Live URLs
 
